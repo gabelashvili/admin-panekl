@@ -221,7 +221,12 @@ const UserRow = ({ user, open, onToggle }: UserRowProps) => {
           </button>
         </TableCell>
         <TableCell className={cellClass}>
-          <div className="font-medium text-gray-800 dark:text-white/90">{user.fullName || "—"}</div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-medium text-gray-800 dark:text-white/90">{user.fullName || "—"}</span>
+            {user.isDeleted && (
+              <Badge size="sm" color="error">წაშლილი ანგარიში</Badge>
+            )}
+          </div>
           <div className="font-mono text-[11px] text-gray-400 dark:text-gray-500 break-all">{user.userId}</div>
         </TableCell>
         <TableCell className={`${cellClass} whitespace-nowrap`}>{user.phoneNumber || "—"}</TableCell>

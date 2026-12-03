@@ -89,6 +89,8 @@ export interface PromoCodeUserModel {
   userId: string;
   fullName: string | null;
   phoneNumber: string;
+  // Soft-deleted account; still counted in usedUsersCount (a re-registered person has several accounts)
+  isDeleted?: boolean;
   // = promotions.length
   usesCount: number;
   lastUsedAt: string;
