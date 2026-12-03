@@ -18,6 +18,7 @@ import { usePromoCodesQuery } from "../store/server/promo-codes/queries";
 import { PromoCodeModel } from "../store/server/promo-codes/interfaces";
 import PromoCodeFormModal from "../components/promo-codes/PromoCodeFormModal";
 import DeletePromoCodeModal from "../components/promo-codes/DeletePromoCodeModal";
+import PromoCodeUsersModal from "../components/promo-codes/PromoCodeUsersModal";
 
 // Same options and default as LXNCP
 const PAGE_SIZES = [10, 20, 50, 100];
@@ -97,6 +98,7 @@ const PromoCodesPage = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<PromoCodeModel | null>(null);
   const [deleting, setDeleting] = useState<PromoCodeModel | null>(null);
+  const [viewingUsers, setViewingUsers] = useState<PromoCodeModel | null>(null);
 
   const openCreate = () => {
     setEditing(null);
@@ -230,9 +232,28 @@ const PromoCodesPage = () => {
                       <FreeTrialCell promo={promo} />
                     </TableCell>
                     <TableCell className={cellClass}>
-                      <Badge size="sm" color={promo.usedCount > 0 ? "success" : "light"}>
-                        {promo.usedCount.toLocaleString()} მომხმარებელი
-                      </Badge>
+                      {promo.usedCount > 0 ? (
+                        <button
+                          type="button"
+                          title="მომხმარებლების ნახვა"
+                          className="rounded-full hover:opacity-80 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500/40"
+                          onClick={(e) => {
+                            // The row click opens the edit dialog
+                            e.stopPropagation();
+                            setViewingUsers(promo);
+                          }}
+                        >
+                          <Badge size="sm" color="success">
+                            <span className="underline decoration-dotted underline-offset-2">
+                              {promo.usedCount.toLocaleString()} მომხმარებელი
+                            </span>
+                          </Badge>
+                        </button>
+                      ) : (
+                        <Badge size="sm" color="light">
+                          {promo.usedCount.toLocaleString()} მომხმარებელი
+                        </Badge>
+                      )}
                     </TableCell>
                     <TableCell className={cellClass}>
                       {dayjs(promo.createdAt).format("DD/MM/YYYY")}
@@ -297,6 +318,7 @@ const PromoCodesPage = () => {
 
       <PromoCodeFormModal isOpen={formOpen} onClose={() => setFormOpen(false)} editing={editing} />
       <DeletePromoCodeModal promo={deleting} onClose={() => setDeleting(null)} />
+      <PromoCodeUsersModal promo={viewingUsers} onClose={() => setViewingUsers(null)} />
     </div>
   );
 };
