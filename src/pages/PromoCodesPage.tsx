@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import dayjs from "dayjs";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import ComponentCard from "../components/common/ComponentCard";
 import Pagination from "../components/ui/pagination";
 import Badge from "../components/ui/badge/Badge";
@@ -16,6 +16,8 @@ import {
 } from "../components/ui/table";
 import { usePromoCodesQuery } from "../store/server/promo-codes/queries";
 import { PromoCodeModel } from "../store/server/promo-codes/interfaces";
+import PromoCodeFormModal from "../components/promo-codes/PromoCodeFormModal";
+import DeletePromoCodeModal from "../components/promo-codes/DeletePromoCodeModal";
 
 // Same options and default as LXNCP
 const PAGE_SIZES = [10, 20, 50, 100];
@@ -28,6 +30,7 @@ const COLUMNS = [
   "უფასო საცდელი",
   "გამოყენებულია",
   "შექმნილია",
+  "",
 ];
 
 const headerCellClass =
@@ -57,7 +60,9 @@ const PromoCodeChip = ({ code }: { code: string }) => {
         title={copied ? "დაკოპირდა" : "კოპირება"}
         aria-label="კოპირება"
         className="inline-flex size-6 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200"
-        onClick={() => {
+        onClick={(e) => {
+          // The row click opens the edit dialog
+          e.stopPropagation();
           void navigator.clipboard?.writeText(code).then(() => {
             setCopied(true);
             setTimeout(() => setCopied(false), 1200);
@@ -89,6 +94,18 @@ const PromoCodesPage = () => {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [search, setSearch] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<PromoCodeModel | null>(null);
+  const [deleting, setDeleting] = useState<PromoCodeModel | null>(null);
+
+  const openCreate = () => {
+    setEditing(null);
+    setFormOpen(true);
+  };
+  const openEdit = (promo: PromoCodeModel) => {
+    setEditing(promo);
+    setFormOpen(true);
+  };
 
   const promoCodesQuery = usePromoCodesQuery({
     Page: page + 1,
@@ -118,6 +135,9 @@ const PromoCodesPage = () => {
         bodyClassName="sm:p-0"
         renderHeader={() => (
           <div className="flex items-center gap-4 w-fit pr-6">
+            <Button size="sm" startIcon={<Plus className="size-4" />} onClick={openCreate} className="whitespace-nowrap">
+              ახალი კოდი
+            </Button>
             <Input
               placeholder="ძიება კოდით…"
               onChange={(e) => {
@@ -186,7 +206,11 @@ const PromoCodesPage = () => {
                   </TableRow>
                 )}
                 {items.map((promo) => (
-                  <TableRow key={promo.id}>
+                  <TableRow
+                    key={promo.id}
+                    className="cursor-pointer hover:bg-gray-100 dark:hover:bg-white/[0.05]"
+                    onClick={() => openEdit(promo)}
+                  >
                     <TableCell className={cellClass}>
                       <PromoCodeChip code={promo.code} />
                     </TableCell>
@@ -212,6 +236,34 @@ const PromoCodesPage = () => {
                     </TableCell>
                     <TableCell className={cellClass}>
                       {dayjs(promo.createdAt).format("DD/MM/YYYY")}
+                    </TableCell>
+                    <TableCell className={`${cellClass} text-end`}>
+                      <span className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          title="რედაქტირება"
+                          aria-label="რედაქტირება"
+                          className="inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEdit(promo);
+                          }}
+                        >
+                          <Pencil className="size-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title="წაშლა"
+                          aria-label="წაშლა"
+                          className="inline-flex size-8 items-center justify-center rounded-md text-error-500 hover:bg-error-50 hover:text-error-600 dark:hover:bg-error-500/15"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeleting(promo);
+                          }}
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
+                      </span>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -242,6 +294,9 @@ const PromoCodesPage = () => {
           )}
         </div>
       </ComponentCard>
+
+      <PromoCodeFormModal isOpen={formOpen} onClose={() => setFormOpen(false)} editing={editing} />
+      <DeletePromoCodeModal promo={deleting} onClose={() => setDeleting(null)} />
     </div>
   );
 };
