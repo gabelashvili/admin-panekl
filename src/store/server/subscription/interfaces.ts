@@ -1,3 +1,5 @@
+import { PromoCodeModel } from "../promo-codes/interfaces";
+
 export type SubscriptionStatus =
   | "FreeTrial"
   | "PendingPayment"
@@ -58,4 +60,25 @@ export interface SubscriptionInfoModel {
   subscription: SubscriptionInfoSubscriptionModel | null;
   role: SubscriptionInfoRoleModel;
   freeTrial: SubscriptionInfoFreeTrialModel;
+}
+
+export type PromoHistorySource = "SelfActivated" | "AdminAssigned";
+
+// One item of GET user-management/{userId}/promo-codes
+export interface PromoHistoryItemModel {
+  userPromotionId: string;
+  promoCode: PromoCodeModel;
+  source: PromoHistorySource;
+  activatedAt: string | null;
+  startDate: string;
+  leftDate: string;
+  expired: boolean;
+  isUsable: boolean;
+  monthsLeft: number;
+}
+
+export interface PromoHistoryModel {
+  userId: string;
+  // Newest first, expired ones included
+  promotions: PromoHistoryItemModel[];
 }
