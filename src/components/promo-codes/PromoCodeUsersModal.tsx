@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import dayjs from "dayjs";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { Modal } from "../ui/modal";
 import Badge from "../ui/badge/Badge";
 import Button from "../ui/button";
@@ -14,6 +15,7 @@ import {
 import { usePromoCodeUsersQuery } from "../../store/server/promo-codes/queries";
 import {
   PromoCodeModel,
+  PromoCodeUserGroupModel,
   PromoCodeUserModel,
   PromoCodeUserPaymentModel,
 } from "../../store/server/promo-codes/interfaces";
@@ -32,10 +34,23 @@ const transactionTypeLabels: Record<UserTransactionType, string> = {
   HelpRequest: "დახმარების მოთხოვნა",
 };
 
-const COLUMNS = [
+const PRICE_BEFORE_LABEL = "ფასი ფასდაკლებამდე (გამოთვლილი)";
+
+const USER_COLUMNS = [
+  "",
+  "მომხმარებელი",
+  "ტელეფონი",
+  "გამოყენება",
+  "ბოლო გამოწერა",
+  PRICE_BEFORE_LABEL,
+  "გადახდილი",
+];
+
+const HISTORY_COLUMNS = [
   "თარიღი",
+  "მოვლენა",
   "გამოწერა",
-  "ფასი ფასდაკლებამდე (გამოთვლილი)",
+  PRICE_BEFORE_LABEL,
   "ფასდაკლება",
   "გადახდილი",
 ];
@@ -50,23 +65,22 @@ const formatDay = (value?: string | null) => (value ? dayjs(value).format("DD/MM
 const formatMoney = (value: number | null | undefined) =>
   value === null || value === undefined ? "—" : `${value.toFixed(2)}₾`;
 
+const planText = (payment: PromoCodeUserPaymentModel) => {
+  if (!payment.planName) return "—";
+  const capacity =
+    payment.capacity === null ? "" : ` · ტევადობა: ${payment.capacity === 0 ? "შეუზღუდავი" : payment.capacity}`;
+  return `${payment.planName}${capacity}`;
+};
+
 const SubscriptionCell = ({ payment }: { payment: PromoCodeUserPaymentModel }) => {
   if (!payment.planName && !payment.subscriptionId) return <span>—</span>;
   return (
     <div className="space-y-0.5">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="font-medium text-gray-800 dark:text-white/90">{payment.planName ?? "—"}</span>
-        {payment.capacity !== null && (
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            · ტევადობა: {payment.capacity === 0 ? "შეუზღუდავი" : payment.capacity}
-          </span>
-        )}
+        <span className="font-medium text-gray-800 dark:text-white/90">{planText(payment)}</span>
         {payment.circleOnly && (
           <Badge size="sm" color="light">მხოლოდ წრე</Badge>
         )}
-      </div>
-      <div className="text-xs text-gray-500 dark:text-gray-400">
-        {transactionTypeLabels[payment.type] ?? payment.type}
       </div>
       {payment.subscriptionId && (
         <div className="font-mono text-[11px] text-gray-400 dark:text-gray-500 break-all">
@@ -80,52 +94,60 @@ const SubscriptionCell = ({ payment }: { payment: PromoCodeUserPaymentModel }) =
 const PriceBeforeDiscount = ({ payment }: { payment: PromoCodeUserPaymentModel }) => {
   if (payment.priceBeforeDiscount === null) return <span>—</span>;
   return (
-    <span title={payment.priceBeforeDiscountIsEstimate ? "მიახლოებითი: გეგმის დღევანდელი ფასი" : "გამოთვლილი გადახდილი თანხიდან და კოდის მიმდინარე პროცენტიდან"}>
+    <span
+      title={
+        payment.priceBeforeDiscountIsEstimate
+          ? "მიახლოებითი: გეგმის დღევანდელი ფასი"
+          : "გამოთვლილი გადახდილი თანხიდან და კოდის მიმდინარე პროცენტიდან"
+      }
+    >
       {formatMoney(payment.priceBeforeDiscount)}
       {payment.priceBeforeDiscountIsEstimate && <span className="text-warning-600 dark:text-orange-400">*</span>}
     </span>
   );
 };
 
-const UserCard = ({ user }: { user: PromoCodeUserModel }) => (
-  <div className="rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
-    <div className="flex flex-col gap-2 bg-gray-50 px-4 py-3 dark:bg-gray-800/40 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0 space-y-0.5">
-        <div className="font-medium text-gray-800 dark:text-white/90">{user.fullName || "—"}</div>
-        <div className="text-sm text-gray-600 dark:text-gray-300">{user.phoneNumber || "—"}</div>
-        <div className="font-mono text-xs text-gray-500 dark:text-gray-400 break-all">{user.userId}</div>
-      </div>
-      <div className="flex flex-col items-start gap-1 text-xs text-gray-500 dark:text-gray-400 sm:items-end">
-        <Badge size="sm" color={user.isUsable ? "success" : "light"}>
-          {user.isUsable ? "აქტიური" : "ვადაგასული"}
-        </Badge>
-        <span>
-          {formatDay(user.startDate)} – {formatDay(user.leftDate)}
-        </span>
-        <span>
-          ჯამში გადახდილი:{" "}
-          <span className="font-medium text-gray-800 dark:text-white/90">
-            {user.payments.length ? formatMoney(user.totalPaid) : "—"}
-          </span>
-        </span>
-      </div>
-    </div>
-    <div className="max-w-full overflow-x-auto">
-      <Table>
-        <TableHeader className="border-y border-gray-100 dark:border-white/[0.05]">
-          <TableRow>
-            {COLUMNS.map((column) => (
-              <TableCell key={column} isHeader className={headerCellClass}>
-                {column}
-              </TableCell>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
-          {user.payments.length === 0 ? (
-            <TableRow>
-              <TableCell className={`${cellClass} text-gray-500 dark:text-gray-400`}>
-                ამ კოდით გადახდა ჯერ არ ყოფილა
+type HistoryEvent =
+  | { kind: "use"; date: string; use: PromoCodeUserModel }
+  | { kind: "payment"; date: string; payment: PromoCodeUserPaymentModel };
+
+// Code applications and the payments covered by them, newest first
+const buildHistory = (user: PromoCodeUserGroupModel): HistoryEvent[] =>
+  [
+    ...user.uses.map((use): HistoryEvent => ({ kind: "use", date: use.startDate, use })),
+    ...user.payments.map((payment): HistoryEvent => ({ kind: "payment", date: payment.paidAt, payment })),
+  ].sort((a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf());
+
+const UsageHistory = ({ user }: { user: PromoCodeUserGroupModel }) => (
+  <div className="max-w-full overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+    <Table>
+      <TableHeader className="border-b border-gray-100 dark:border-white/[0.05]">
+        <TableRow>
+          {HISTORY_COLUMNS.map((column) => (
+            <TableCell key={column} isHeader className={headerCellClass}>
+              {column}
+            </TableCell>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
+        {buildHistory(user).map((event) =>
+          event.kind === "use" ? (
+            <TableRow key={`use-${event.use.userPromotionId}`}>
+              <TableCell className={`${cellClass} whitespace-nowrap`}>{formatDate(event.use.startDate)}</TableCell>
+              <TableCell className={cellClass}>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-medium text-gray-800 dark:text-white/90">კოდის გამოყენება</span>
+                  <Badge size="sm" color={event.use.isUsable ? "success" : "light"}>
+                    {event.use.isUsable ? "აქტიური" : "ვადაგასული"}
+                  </Badge>
+                </div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">
+                  მოქმედებს: {formatDay(event.use.startDate)} – {formatDay(event.use.leftDate)}
+                </div>
+                {event.use.payments.length === 0 && (
+                  <div className="text-xs text-gray-500 dark:text-gray-400">ამ კოდით გადახდა ჯერ არ ყოფილა</div>
+                )}
               </TableCell>
               <TableCell className={cellClass}>—</TableCell>
               <TableCell className={cellClass}>—</TableCell>
@@ -133,31 +155,80 @@ const UserCard = ({ user }: { user: PromoCodeUserModel }) => (
               <TableCell className={cellClass}>—</TableCell>
             </TableRow>
           ) : (
-            user.payments.map((payment) => (
-              <TableRow key={payment.transactionId}>
-                <TableCell className={`${cellClass} whitespace-nowrap`}>{formatDate(payment.paidAt)}</TableCell>
-                <TableCell className={cellClass}>
-                  <SubscriptionCell payment={payment} />
-                </TableCell>
-                <TableCell className={`${cellClass} whitespace-nowrap`}>
-                  <PriceBeforeDiscount payment={payment} />
-                </TableCell>
-                <TableCell className={`${cellClass} whitespace-nowrap`}>
-                  {payment.discountAmount === null
-                    ? "—"
-                    : `−${formatMoney(payment.discountAmount)} (${payment.discountPercent}%)`}
-                </TableCell>
-                <TableCell className={`${cellClass} whitespace-nowrap font-medium text-gray-800 dark:text-white/90`}>
-                  {formatMoney(payment.paidAmount)}
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+            <TableRow key={`payment-${event.payment.transactionId}`}>
+              <TableCell className={`${cellClass} whitespace-nowrap`}>{formatDate(event.payment.paidAt)}</TableCell>
+              <TableCell className={cellClass}>
+                გადახდა · {transactionTypeLabels[event.payment.type] ?? event.payment.type}
+              </TableCell>
+              <TableCell className={cellClass}>
+                <SubscriptionCell payment={event.payment} />
+              </TableCell>
+              <TableCell className={`${cellClass} whitespace-nowrap`}>
+                <PriceBeforeDiscount payment={event.payment} />
+              </TableCell>
+              <TableCell className={`${cellClass} whitespace-nowrap`}>
+                {event.payment.discountAmount === null
+                  ? "—"
+                  : `−${formatMoney(event.payment.discountAmount)} (${event.payment.discountPercent}%)`}
+              </TableCell>
+              <TableCell className={`${cellClass} whitespace-nowrap font-medium text-gray-800 dark:text-white/90`}>
+                {formatMoney(event.payment.paidAmount)}
+              </TableCell>
+            </TableRow>
+          ),
+        )}
+      </TableBody>
+    </Table>
   </div>
 );
+
+const UserRow = ({ user }: { user: PromoCodeUserGroupModel }) => {
+  const [open, setOpen] = useState(false);
+  const hasPayments = user.payments.length > 0;
+  const latest = user.payments[0];
+  return (
+    <Fragment>
+      <TableRow
+        className="cursor-pointer hover:bg-gray-100 dark:hover:bg-white/[0.05]"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <TableCell className={`${cellClass} w-8`}>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={open ? "ისტორიის დამალვა" : "გამოყენების ისტორია"}
+            title={open ? "ისტორიის დამალვა" : "გამოყენების ისტორია"}
+            className="inline-flex size-6 items-center justify-center rounded-md text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-800"
+          >
+            {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+          </button>
+        </TableCell>
+        <TableCell className={cellClass}>
+          <div className="font-medium text-gray-800 dark:text-white/90">{user.fullName || "—"}</div>
+          <div className="font-mono text-[11px] text-gray-400 dark:text-gray-500 break-all">{user.userId}</div>
+        </TableCell>
+        <TableCell className={`${cellClass} whitespace-nowrap`}>{user.phoneNumber || "—"}</TableCell>
+        <TableCell className={`${cellClass} whitespace-nowrap`}>
+          {user.uses.length} გამოყენება · {user.payments.length} გადახდა
+        </TableCell>
+        <TableCell className={cellClass}>{latest ? planText(latest) : "—"}</TableCell>
+        <TableCell className={`${cellClass} whitespace-nowrap`}>
+          {hasPayments ? formatMoney(user.totalPriceBeforeDiscount) : "—"}
+        </TableCell>
+        <TableCell className={`${cellClass} whitespace-nowrap font-medium text-gray-800 dark:text-white/90`}>
+          {hasPayments ? formatMoney(user.totalPaid) : "—"}
+        </TableCell>
+      </TableRow>
+      {open && (
+        <TableRow>
+          <TableCell colSpan={USER_COLUMNS.length} className="bg-gray-50 px-3 py-3 dark:bg-gray-800/40">
+            <UsageHistory user={user} />
+          </TableCell>
+        </TableRow>
+      )}
+    </Fragment>
+  );
+};
 
 interface PromoCodeUsersModalProps {
   // null = closed
@@ -166,14 +237,15 @@ interface PromoCodeUsersModalProps {
 }
 
 const PromoCodeUsersContent = ({ promo }: { promo: PromoCodeModel }) => {
-  // 0-based here, 1-based on the API
+  // 0-based; users are paged here because the API pages by use
   const [page, setPage] = useState(0);
-  const usersQuery = usePromoCodeUsersQuery(promo.id, page + 1, PAGE_SIZE);
+  const usersQuery = usePromoCodeUsersQuery(promo.id);
 
-  const items = usersQuery.data?.items ?? [];
-  const totalCount = usersQuery.data?.totalCount ?? 0;
-  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
-  const hasEstimate = items.some((user) => user.payments.some((p) => p.priceBeforeDiscountIsEstimate));
+  const users = usersQuery.data ?? [];
+  const usesCount = users.reduce((sum, user) => sum + user.uses.length, 0);
+  const totalPages = Math.max(1, Math.ceil(users.length / PAGE_SIZE));
+  const pageUsers = users.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const hasEstimate = users.some((user) => user.payments.some((p) => p.priceBeforeDiscountIsEstimate));
 
   return (
     <>
@@ -181,12 +253,14 @@ const PromoCodeUsersContent = ({ promo }: { promo: PromoCodeModel }) => {
         კოდის გამომყენებლები: <span className="font-mono">{promo.code}</span>
       </h4>
       <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
-        {totalCount > 0 ? `${totalCount.toLocaleString()} მომხმარებელი` : `${promo.usedCount.toLocaleString()} მომხმარებელი`}
-        {" · "}მხოლოდ წარმატებული გადახდები
+        {usersQuery.isSuccess
+          ? `${users.length.toLocaleString()} მომხმარებელი · ${usesCount.toLocaleString()} გამოყენება`
+          : `${promo.usedCount.toLocaleString()} გამოყენება`}
+        {" · "}მომხმარებლის ისტორიის სანახავად დააჭირეთ სტრიქონს
       </p>
 
       <div className="rounded-xl border border-blue-light-200 bg-blue-light-50 px-4 py-3 mb-4 text-xs text-blue-light-700 dark:border-blue-light-500/30 dark:bg-blue-light-500/15 dark:text-blue-light-300">
-        ფასი ფასდაკლებამდე არ ინახება — გამოთვლილია გადახდილი თანხიდან კოდის მიმდინარე პროცენტით. თუ პროცენტი გადახდის შემდეგ შეიცვალა, თანხა ახალ პროცენტს მიჰყვება.
+        ნაჩვენებია მხოლოდ წარმატებული გადახდები. ფასი ფასდაკლებამდე არ ინახება — გამოთვლილია გადახდილი თანხიდან კოდის მიმდინარე პროცენტით. თუ პროცენტი გადახდის შემდეგ შეიცვალა, თანხა ახალ პროცენტს მიჰყვება.
         {hasEstimate && " * — 100%-იანი ფასდაკლებისას ნაჩვენებია გეგმის დღევანდელი ფასი (მიახლოებითი)."}
       </div>
 
@@ -194,7 +268,7 @@ const PromoCodeUsersContent = ({ promo }: { promo: PromoCodeModel }) => {
         <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">მომხმარებლები იტვირთება...</p>
       )}
 
-      {usersQuery.isError && items.length === 0 && (
+      {usersQuery.isError && (
         <div className="py-8 text-center">
           <p className="text-sm font-medium text-error-600 dark:text-error-400">
             მომხმარებლების ჩატვირთვა ვერ მოხერხდა
@@ -215,24 +289,37 @@ const PromoCodeUsersContent = ({ promo }: { promo: PromoCodeModel }) => {
         </div>
       )}
 
-      {usersQuery.isSuccess && items.length === 0 && (
+      {usersQuery.isSuccess && users.length === 0 && (
         <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
           ეს კოდი ჯერ არავის გამოუყენებია
         </p>
       )}
 
-      {items.length > 0 && (
-        <div className={`space-y-4 ${usersQuery.isPlaceholderData ? "opacity-60" : ""}`}>
-          {items.map((user) => (
-            <UserCard key={user.userPromotionId} user={user} />
-          ))}
+      {pageUsers.length > 0 && (
+        <div className="max-w-full overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800">
+          <Table>
+            <TableHeader className="border-b border-gray-100 bg-gray-100 dark:border-white/[0.05] dark:bg-gray-900">
+              <TableRow>
+                {USER_COLUMNS.map((column, index) => (
+                  <TableCell key={`${column}-${index}`} isHeader className={headerCellClass}>
+                    {column}
+                  </TableCell>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
+              {pageUsers.map((user) => (
+                <UserRow key={user.userId} user={user} />
+              ))}
+            </TableBody>
+          </Table>
         </div>
       )}
 
-      {totalCount > 0 && (
+      {users.length > 0 && (
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
-            {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, totalCount)} / {totalCount}
+            {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, users.length)} / {users.length}
           </span>
           <Pagination totalPages={totalPages} page={page} setPage={setPage} />
         </div>
@@ -242,7 +329,7 @@ const PromoCodeUsersContent = ({ promo }: { promo: PromoCodeModel }) => {
 };
 
 const PromoCodeUsersModal = ({ promo, onClose }: PromoCodeUsersModalProps) => (
-  <Modal isOpen={!!promo} onClose={onClose} className="m-4 max-w-[960px]">
+  <Modal isOpen={!!promo} onClose={onClose} className="m-4 max-w-[1100px]">
     <div className="max-h-[90vh] overflow-y-auto rounded-3xl bg-white p-6 dark:bg-gray-900 sm:p-8">
       {/* Keyed by code so the page resets when another code is opened */}
       {promo && <PromoCodeUsersContent key={promo.id} promo={promo} />}
