@@ -28,3 +28,23 @@ export interface PromoCodesResponseModel {
   totalCount: number;
   hasNextPage: boolean;
 }
+
+// Body of POST promocode and PUT promocode/{id}
+export interface PromoCodeRequestModel {
+  code: string;
+  discountPercent: number;
+  monthToUse: number;
+  skipFreeTrial: boolean;
+  freeTrialLength: number | null;
+  // "None" removes a stored trial on update
+  freeTrialUnit: PromoFreeTrialUnit;
+}
+
+// ExceptionHandlingMiddleware body; ValidationExceptionHandlingMiddleware sends { errors }
+export interface PromoCodeErrorModel {
+  error?: string;
+  statusCode?: string;
+  httpStatusCode?: number;
+  traceId?: string;
+  errors?: Record<string, string[]>;
+}
