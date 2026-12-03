@@ -5,7 +5,7 @@ import { Link, useLocation } from "react-router";
 import { ChevronDownIcon, HorizontaLDots, TableIcon, TaskIcon, UserIcon } from "../icons";
 import { useSidebar } from "../context/SidebarContext";
 import useAuthedUserStore from "../store/client/useAuthedUserStore";
-import { CircleX, DatabaseIcon, MessageCircleIcon, GiftIcon } from "lucide-react";
+import { CircleX, DatabaseIcon, MessageCircleIcon, GiftIcon, TicketPercent } from "lucide-react";
 
 type NavItem = {
   name: string;
@@ -73,6 +73,11 @@ const AppSidebar: React.FC = () => {
             icon: <CircleX />,
             name: "გამოწერის გაუქმება",
             path: "/subscription-cancel",
+          },
+          {
+            icon: <TicketPercent />,
+            name: "პრომო კოდები",
+            path: "/promo-codes",
           },
         ]
       : []),
