@@ -94,3 +94,17 @@ export interface PromoCodeUsersResponseModel {
   totalCount: number;
   hasNextPage: boolean;
 }
+
+// Frontend grouping of the uses above by userId (one entry per user)
+export interface PromoCodeUserGroupModel {
+  userId: string;
+  fullName: string | null;
+  phoneNumber: string;
+  // Newest first
+  uses: PromoCodeUserModel[];
+  // All covered payments of the user, newest first
+  payments: PromoCodeUserPaymentModel[];
+  totalPaid: number;
+  // null when any payment has no known price
+  totalPriceBeforeDiscount: number | null;
+}
