@@ -1,25 +1,19 @@
 import Badge from "../ui/badge/Badge";
 import { PromoCodeModel } from "../../store/server/promo-codes/interfaces";
-import { usePromoCodeUsersQuery } from "../../store/server/promo-codes/queries";
 
 interface PromoCodeUsersCounterProps {
   promo: PromoCodeModel;
   onOpen: (promo: PromoCodeModel) => void;
 }
 
-// usedCount counts uses (UserPromotion rows); the badge shows distinct users from the same query the modal reads
+// usedUsersCount = distinct users (from the list response); usedCount counts uses and is only shown in the tooltip
 const PromoCodeUsersCounter = ({ promo, onOpen }: PromoCodeUsersCounterProps) => {
-  const hasUses = promo.usedCount > 0;
-  const usersQuery = usePromoCodeUsersQuery(hasUses ? promo.id : null);
+  const usersCount = promo.usedUsersCount ?? 0;
+  const label = `${usersCount.toLocaleString()} მომხმარებელი`;
 
-  if (!hasUses) {
-    return <Badge size="sm" color="light">0 მომხმარებელი</Badge>;
+  if (usersCount <= 0) {
+    return <Badge size="sm" color="light">{label}</Badge>;
   }
-
-  let label: string;
-  if (usersQuery.isSuccess) label = `${usersQuery.data.length.toLocaleString()} მომხმარებელი`;
-  else if (usersQuery.isError) label = `${promo.usedCount.toLocaleString()} გამოყენება`;
-  else label = "იტვირთება…";
 
   return (
     <button

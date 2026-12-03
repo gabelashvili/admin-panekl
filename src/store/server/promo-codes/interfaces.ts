@@ -13,7 +13,10 @@ export interface PromoCodeModel {
   freeTrialLength: number | null;
   freeTrialUnit: PromoFreeTrialUnit | null;
   createdAt: string;
+  // Uses (UserPromotion rows); one user can have several. The server's delete/edit rules follow this.
   usedCount: number;
+  // Distinct users who applied the code; what the counter shows
+  usedUsersCount: number;
 }
 
 export interface PromoCodesFiltersModel {
@@ -51,9 +54,11 @@ export interface PromoCodeErrorModel {
   errors?: Record<string, string[]>;
 }
 
-// GET promocode/{id}/users (LXNET PromoCodeUsersController, Admin role); enums as strings
+// GET promocode/{id}/users (LXNET PromoCodeUsersController, Admin role): one item per user; enums as strings
 export interface PromoCodeUserPaymentModel {
   transactionId: string;
+  // The use (promotions[].userPromotionId) this payment counts under; null if none matches
+  userPromotionId: string | null;
   paidAt: string;
   type: UserTransactionType;
   subscriptionId: string | null;
@@ -70,41 +75,45 @@ export interface PromoCodeUserPaymentModel {
   paidAmount: number;
 }
 
-// One UserPromotion row of the code (the rows usedCount counts), newest first
-export interface PromoCodeUserModel {
+// One use of the code by the user (a UserPromotion row)
+export interface PromoCodeUserPromotionModel {
   userPromotionId: string;
-  userId: string;
-  fullName: string | null;
-  phoneNumber: string;
   startDate: string;
   leftDate: string;
   expired: boolean;
   isUsable: boolean;
+}
+
+// One user who applied the code; the list is ordered by lastUsedAt, newest first
+export interface PromoCodeUserModel {
+  userId: string;
+  fullName: string | null;
+  phoneNumber: string;
+  // = promotions.length
+  usesCount: number;
+  lastUsedAt: string;
+  // True when any of the user's uses is usable now
+  isUsable: boolean;
   // null when any payment has no known price
   totalPriceBeforeDiscount: number | null;
   totalPaid: number;
-  // SUCCESS payments covered by the code; empty if nothing was paid with it yet
+  // Newest first
+  promotions: PromoCodeUserPromotionModel[];
+  // SUCCESS payments covered by the code, each once, newest first; empty if nothing was paid with it yet
   payments: PromoCodeUserPaymentModel[];
 }
 
+export interface PromoCodeUsersFiltersModel {
+  // 1-based on the API
+  Page: number;
+  PageSize: number;
+}
+
+// totalCount = distinct users; paging is by user
 export interface PromoCodeUsersResponseModel {
   items: PromoCodeUserModel[];
   page: number;
   pageSize: number;
   totalCount: number;
   hasNextPage: boolean;
-}
-
-// Frontend grouping of the uses above by userId (one entry per user)
-export interface PromoCodeUserGroupModel {
-  userId: string;
-  fullName: string | null;
-  phoneNumber: string;
-  // Newest first
-  uses: PromoCodeUserModel[];
-  // All covered payments of the user, newest first
-  payments: PromoCodeUserPaymentModel[];
-  totalPaid: number;
-  // null when any payment has no known price
-  totalPriceBeforeDiscount: number | null;
 }
