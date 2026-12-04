@@ -54,6 +54,8 @@ export interface RequestMemberModel extends ParentInfoFields {
     expirationDate: string;
     dispatcherRespondedTimestamp: string | null;
     completedTimestamp: string | null;
+    canBeCharged?: boolean;
+    canRequestSecurityTeam?: boolean;
     document: {
         id: string;
         url: string;

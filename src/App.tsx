@@ -14,6 +14,7 @@ import StatisticsPage from "./pages/StatisticsPage";
 import FeedbackPage from "./pages/FeedbackPage";
 import FreeTrialPage from "./pages/FreeTrialPage";
 import SubscriptionCancelPage from "./pages/SubscriptionCancelPage";
+import PromoCodesPage from "./pages/PromoCodesPage";
   
 export default function App() {
   const { user, setAuthedUser } = useAuthedUserStore()
@@ -74,6 +75,7 @@ export default function App() {
             {user?.userType === "Admin" && <Route index path="/feedbacks" element={<FeedbackPage />} />}
             {user?.userType === "Admin" && <Route index path="/free-trial" element={<FreeTrialPage />} />}
             {user?.userType === "Admin" && <Route index path="/subscription-cancel" element={<SubscriptionCancelPage />} />}
+            {user?.userType === "Admin" && <Route index path="/promo-codes" element={<PromoCodesPage />} />}
 
             {/* Others Page */}
             {/* <Route path="/profile" element={<UserProfiles />} /> */}
