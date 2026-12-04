@@ -67,3 +67,33 @@ export interface TransactionsResponseModel {
     "totalPages": number;
 }
 
+
+export type UserTransactionStatus = "PENDING" | "FAILED" | "SUCCESS" | "PAYMENT_REQUIRED";
+
+export type UserTransactionType =
+    | "Subscription"
+    | "SubscriptionRenewal"
+    | "SubscriptionPlanChange"
+    | "AddChildUser"
+    | "VerifyCard"
+    | "HelpRequest";
+
+// One row of GET payment/user-transactions (enums as strings)
+export interface UserTransactionModel {
+    transactionId: string;
+    amount: number;
+    status: UserTransactionStatus;
+    type: UserTransactionType;
+    timestamp: string;
+    description: string;
+    // Set only for SUCCESS transactions covered by a promo code
+    promoCode: string | null;
+    promoDiscountPercent: number | null;
+}
+
+// The endpoint returns no total count: a page shorter than pageSize is the last one
+export interface UserTransactionsPageModel {
+    transactions: UserTransactionModel[];
+    page: number;
+    pageSize: number;
+}

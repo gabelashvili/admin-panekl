@@ -17,6 +17,8 @@ import Input from "../components/form/input/InputField";
 import Checkbox from "../components/form/input/Checkbox";
 import api from "../utils/axios-config";
 import PhoneLink from "../components/common/PhoneLink";
+import CollapsibleSection from "../components/users/CollapsibleSection";
+import SubscriptionInfoSection from "../components/users/SubscriptionInfoSection";
 import { DownloadIcon } from "../icons";
 import dayjs from "dayjs";
 import { getParentInfo, type ParentInfo } from "../utils/parent";
@@ -27,38 +29,13 @@ const getUserAgeType = (age?: number | null) => {
 };
 
 const UsersList = () => {
-  const CollapsibleSection = ({
-    title,
-    children,
-    defaultOpen = false,
-  }: {
-    title: string;
-    children: React.ReactNode;
-    defaultOpen?: boolean;
-  }) => {
-    const [open, setOpen] = useState(defaultOpen);
-    return (
-      <div className="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden bg-white dark:bg-gray-900/60 shadow-sm">
-        <button
-          className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-800/60 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-          onClick={() => setOpen((o) => !o)}
-        >
-          <span className="font-medium text-gray-900 dark:text-white">{title}</span>
-          <span className="text-gray-500 dark:text-gray-400 text-sm">
-            {open ? "ჩაკეცვა" : "გახსნა"}
-          </span>
-        </button>
-        {open && <div className="p-4">{children}</div>}
-      </div>
-    );
-  };
-
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [onlyActive, setOnlyActive] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [detailModal, setDetailModal] = useState<{
+    userId: string;
     title: string;
     rows: { label: string; value: string | number | React.ReactNode }[];
     campaign?: UsersListUserModel["attribution"] | null;
@@ -132,6 +109,8 @@ const UsersList = () => {
 
           {detailModal && (
             <div className="space-y-4  max-h-[80vh] overflow-y-auto">
+              <SubscriptionInfoSection key={detailModal.userId} userId={detailModal.userId} />
+
               <CollapsibleSection title="დამატებითი ინფორმაცია">
                 <div className="rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
                   {detailModal.rows
@@ -434,6 +413,7 @@ const UsersList = () => {
                         variant="outline"
                         onClick={() =>
                           setDetailModal({
+                            userId: user.userId,
                             title: `${user.name} - დეტალები`,
                             rows: [
                               { label: "ტელეფონი", value: <PhoneLink phoneNumber={user.phoneNumber} fallback="—" /> },
